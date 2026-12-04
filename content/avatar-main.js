@@ -27,11 +27,14 @@
   for (const row of ROWS) for (const [, label, type] of row.menus) if (type) TYPE_NAMES[type] = label;
   // How many of each type an avatar can wear at once. These are Octane's
   // avatar rules (refreshed from /avatar/v1/avatar-rules at start): up to 10
-  // of each accessory type and 10 accessories in all, 8 emotes, 1 of the rest.
-  const ACCESSORIES = new Set([8, 41, 42, 43, 44, 45, 46, 47]);
+  // of each accessory type, 8 emotes, 1 of the rest; Kerosene raises hats and
+  // accessories in all to 40, as it does in the real editor (avatar-limits.js).
+  const HAT = 8, HAT_LIMIT = 40;
+  const ACCESSORIES = new Set([HAT, 41, 42, 43, 44, 45, 46, 47]);
   const LIMITS = { 61: 8 };
   for (const t of ACCESSORIES) LIMITS[t] = 10;
-  let maxAccessories = 10;
+  LIMITS[HAT] = HAT_LIMIT;
+  const maxAccessories = HAT_LIMIT;
   const limitOf = (type) => LIMITS[type] || 1;
   // Try-on renders the item on your own avatar; these types have nothing to show
   const NO_TRY_ON = new Set([32, 61]);
@@ -351,7 +354,7 @@
   async function loadRules() {
     try {
       const rules = await getJson("/avatar/v1/avatar-rules");
-      for (const w of rules.wearableAssetTypes || []) if (w.id && w.maxNumber > 0) LIMITS[w.id] = w.maxNumber;
+      for (const w of rules.wearableAssetTypes || []) if (w.id && w.maxNumber > 0) LIMITS[w.id] = w.id === HAT ? Math.max(w.maxNumber, HAT_LIMIT) : w.maxNumber;
     } catch { /* keep the defaults */ }
   }
 

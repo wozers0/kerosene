@@ -5,6 +5,15 @@
   if (!/^\/theme2020\/avatar\/?$/i.test(location.pathname)) return;
   const S = globalThis.KeroseneSettings;
 
+  // the 40-hat limit in the real editor (content/avatar-limits.js) follows Kerosene's on/off switch
+  const HAT_LIMIT = 40;
+  const setHatLimit = (on) => {
+    if (on) document.documentElement.dataset.keroHatLimit = String(HAT_LIMIT);
+    else delete document.documentElement.dataset.keroHatLimit;
+    document.dispatchEvent(new CustomEvent("kerosene:hat-limit"));
+  };
+  S.load().then((s) => setHatLimit(s.enabled), () => {});
+
   const reply = (id, ok, data, error) => {
     document.dispatchEvent(new CustomEvent("kerosene:sandbox-res", { detail: JSON.stringify({ id, ok, data, error }) }));
   };
@@ -83,6 +92,7 @@
   ext.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
     if (changes.sandboxOutfits) push({ outfits: changes.sandboxOutfits.newValue || [] });
+    if (changes.enabled) setHatLimit(changes.enabled.newValue !== false);
     if (changes.enabled || changes.avatarSandbox) {
       const settings = await S.load();
       push({ enabled: Boolean(settings.enabled && settings.avatarSandbox) });

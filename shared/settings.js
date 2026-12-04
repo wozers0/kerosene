@@ -213,6 +213,22 @@
     return out;
   }
 
+  // What someone is wearing right now (public): [{ id, name, assetType: { id, name } }]
+  async function fetchWearing(userId) {
+    const { assets = [] } = await getJson(`${API}/avatar/v1/users/${encodeURIComponent(userId)}/avatar`);
+    return assets;
+  }
+
+  // Catalog rows (price, sale state, limited, cheapest reseller) for many items at once
+  async function fetchItemDetails(ids) {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data = [] } = await postJson(`${API}/catalog/v1/catalog/items/details`, { items: ids.slice(i, i + 100).map((id) => ({ itemType: "Asset", id })) });
+      out.push(...data);
+    }
+    return out;
+  }
+
   // A user's limiteds: /inventory/v1/users/{id}/assets/collectibles (paged)
   async function fetchCollectibles(userId) {
     const items = [];
@@ -355,7 +371,7 @@
   globalThis.KeroseneSettings = {
     SITE, API, REPO, VERSION_URL, DEFAULTS, GROUP, ADMIN_ID, isAdmin, ACCESS_TTL, load, save, effective, hasPerks, newerVersion, fetchLatestRelease,
     FONT_NAME, FONT_DATA, cleanFontName, googleFontUrl, fontFormat,
-    fetchPresence, fetchFriends, fetchFriendList, fetchUser, fetchProfile, searchUsers, resolveUser, fetchHeadshots, fetchCollectibles,
+    fetchPresence, fetchFriends, fetchFriendList, fetchUser, fetchWearing, fetchItemDetails, fetchProfile, searchUsers, resolveUser, fetchHeadshots, fetchCollectibles,
     fetchGroupMember, fetchFavoriteGames, fetchGameStats, fetchGameIcons, fetchLowestResale, fetchBalance,
     fetchTrades, fetchTrade, fetchOwnedAssets, unfriend,
     fetchGroupInfo, fetchGroupRoles, fetchGroupMembers, kickFromGroup, fetchAuditLog,
