@@ -1,11 +1,11 @@
 {
-  "version": "0.8.4",
-  "notes": "Release 0.8.4: bulk unfriend on Octane's friends page",
-  "released": "2026-11-25",
-  "firefox": "https://github.com/wozers0/kerosene/releases/download/v0.8.4/kerosene-firefox.xpi",
-  "chrome": "https://github.com/wozers0/kerosene/releases/download/v0.8.4/kerosene-chrome.zip",
-  "page": "https://github.com/wozers0/kerosene/releases/tag/v0.8.4",
+  "version": "0.9.0",
+  "notes": "Release 0.9.0: 40 hats in the avatar editor and Sandbox, worth on profiles",
+  "released": "2026-12-04",
+  "firefox": "https://github.com/wozers0/kerosene/releases/download/v0.9.0/kerosene-firefox.xpi",
+  "chrome": "https://github.com/wozers0/kerosene/releases/download/v0.9.0/kerosene-chrome.zip",
+  "page": "https://github.com/wozers0/kerosene/releases/tag/v0.9.0",
   "firefox_xpi": "https://raw.githubusercontent.com/wozers0/kerosene/main/dist/kerosene-firefox.xpi",
-  "firefox_sha256": "409bbf41f2e309d880a2d50f59ae25713202acc69a15452a29484fe729240b3c",
-  "firefox_size": 157981
+  "firefox_sha256": "57323460c88c3eff2524ab91a1f976a2094732655dd99ed81b664871bc764920",
+  "firefox_size": 162482
 }
