@@ -924,7 +924,7 @@ async function renderPlaytime() {
   $("pt-reset").hidden = !games.length;
 
   // icons for the games on show
-  const missing = games.slice(0, ptAll ? 50 : PT_SHOWN).map((g) => g.universeId).filter((u) => !(u in gameIcons));
+  const missing = games.slice(0, ptAll ? 50 : PT_SHOWN).map((g) => g.universeId).filter((u) => /^\d+$/.test(u) && !(u in gameIcons));
   if (missing.length) {
     for (const u of missing) gameIcons[u] = "";
     const icons = await S.fetchGameIcons(missing);

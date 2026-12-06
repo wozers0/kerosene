@@ -34,6 +34,10 @@
     .kero-pill.d2 { background: #64748b; } .kero-pill.d3 { background: #15803d; }
     .kero-pill.d4 { background: #7e22ce; }
     .kero-pill.proj { background: #d97706; } .kero-pill.rare { background: #a16207; }
+    /* trade inventory: the list has a fixed height, so badges sit on the picture */
+    .trade-inventory-panel .item-card-thumb-container { position: relative; }
+    .kero-val.over { position: absolute; left: 4px; right: 34px; top: 4px; margin: 0; pointer-events: none; } /* clear of the "selected" tick */
+    .kero-val.over .kero-pill { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
     .kero-summary {
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
       margin: 8px 0 4px; font: 500 12px/1.3 'Gotham SSm', 'HCo Gotham SSm', system-ui, sans-serif;
@@ -96,8 +100,8 @@
 
   function valueBadges(v) {
     const wrap = h("div", "kero-val");
-    wrap.title = v.valued ? `Octomons value ${V.fmt(v.value)}` : `No Octomons value yet; RAP ${V.fmt(v.rap)}`;
-    wrap.append(h("span", `kero-pill v${v.valued ? "" : " rap"}`, `${v.valued ? "V" : "R"} ${V.fmt(v.value)}`));
+    wrap.title = v.valued ? `Octomons value ${V.fmt(v.value)}` : `Octomons hasn't valued this yet, so it counts at its RAP (${V.fmt(v.rap)})`;
+    wrap.append(h("span", `kero-pill v${v.valued ? "" : " rap"}`, v.valued ? `V ${V.fmt(v.value)}` : "No value yet"));
     if (v.demand >= 0) wrap.append(h("span", `kero-pill d${v.demand}`, V.demandLabel(v.demand)));
     if (v.projected) wrap.append(h("span", "kero-pill proj", "⚠ Projected"));
     if (v.rare) wrap.append(h("span", "kero-pill rare", "★ Rare"));
@@ -113,12 +117,16 @@
       const existing = card.querySelector(":scope > .kero-val, :scope .kero-val");
       if (existing && existing.dataset.for === String(id)) continue;
       existing?.remove();
-      // nothing to add beyond the RAP the card already shows
-      if (!v || (!v.valued && v.demand < 0 && !v.projected && !v.rare)) continue;
+      // Octomons only tracks limiteds; everything else keeps Octane's own card
+      if (!v) continue;
       const badges = valueBadges(v);
       badges.dataset.for = String(id);
+      const thumb = card.closest(".trade-inventory-panel") && card.querySelector(".item-card-thumb-container");
       const anchor = card.querySelector(".item-card-price, .item-value");
-      if (anchor) anchor.after(badges);
+      if (thumb) {
+        badges.classList.add("over");
+        thumb.append(badges);
+      } else if (anchor) anchor.after(badges);
       else (card.querySelector(".item-card-caption") || card).append(badges);
     }
   }
@@ -144,7 +152,8 @@
 
   function summaryFor(offer, totals) {
     let el = offer.querySelector(":scope > .kero-summary");
-    const sig = `${totals.value}:${totals.rap}:${totals.unknown}`;
+    const atRap = totals.unknown + totals.unvalued;
+    const sig = `${totals.value}:${totals.rap}:${atRap}`;
     if (el?.dataset.sig === sig) return;
     if (!el) {
       el = h("div", "kero-summary");
@@ -155,7 +164,19 @@
       h("span", "kero-pill v", `Value ${V.fmt(totals.value)}`),
       h("span", "kero-pill v rap", `RAP ${V.fmt(totals.rap)}`),
     );
-    if (totals.unknown) el.append(h("span", "kero-tag", `${totals.unknown} not on Octomons (using RAP)`));
+    if (atRap) el.append(h("span", "kero-tag", `${atRap} without an Octomons value (counted at RAP)`));
+  }
+
+  // Which offer is yours. Octane lists yours first, and its headings say so:
+  // "Items you will give" / "Items you will receive" on a trade, "Your Offer"
+  // / "Your Request" in the trade window. Go by the headings when they're
+  // there, so a different order can't turn a win into a loss.
+  const THEIRS = /receiv|your request/i;
+  const YOURS = /\bgive\b|\bgave\b|\bgiven\b|your offer/i;
+  function yoursFirst(offers, headingSel) {
+    const label = (o) => o.querySelector(headingSel)?.textContent || "";
+    const [a, b] = offers.map(label);
+    return THEIRS.test(a) && YOURS.test(b) ? [offers[1], offers[0]] : offers;
   }
 
   function renderVerdict(host, before, give, get) {
@@ -189,14 +210,14 @@
     // existing trade (inbound / outbound / completed): your offer is listed first
     const detail = document.querySelector(".trades-list-detail");
     if (detail) {
-      const offers = [...detail.querySelectorAll(".trade-list-detail-offer")];
-      if (offers.length === 2) {
-        const [give, get] = offers.map((o) => {
+      const shown = [...detail.querySelectorAll(".trade-list-detail-offer")];
+      if (shown.length === 2) {
+        const [give, get] = yoursFirst(shown, ".trade-list-detail-offer-header").map((o) => {
           const t = V.offerTotals(offerItems(o), offerRobuxNet(o), values);
           summaryFor(o, t);
           return t;
         });
-        renderVerdict(offers[0].parentNode, offers[0], give, get);
+        renderVerdict(shown[0].parentNode, shown[0], give, get);
       }
     }
     // trade window (new trade / counter): your offer first, then theirs
@@ -204,7 +225,7 @@
     if (windowOffers) {
       const offers = [...windowOffers.querySelectorAll(".trade-request-window-offer")];
       if (offers.length === 2) {
-        const [give, get] = offers.map((o) => {
+        const [give, get] = yoursFirst(offers, ":scope > h3").map((o) => {
           const t = V.offerTotals(offerItems(o), offerRobuxNet(o), values);
           summaryFor(o, t);
           return t;

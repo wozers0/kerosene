@@ -78,7 +78,7 @@
   // items: [{ assetId, rap }]  (rap: what the page shows, used when Octomons
   // doesn't track the item). robuxNet: Robux in the offer after the fee.
   function offerTotals(items, robuxNet, values) {
-    let value = 0, rap = 0, unknown = 0;
+    let value = 0, rap = 0, unknown = 0, unvalued = 0;
     const flags = { projected: [], lowDemand: [], rare: [] };
     for (const it of items) {
       const v = values[it.assetId];
@@ -86,12 +86,13 @@
       rap += r;
       value += v ? v.value : r;
       if (!v) { unknown++; continue; }
+      if (!v.valued) unvalued++;
       if (v.projected) flags.projected.push(v.name);
       if (v.demand >= 0 && v.demand <= 1) flags.lowDemand.push(v.name);
       if (v.rare) flags.rare.push(v.name);
     }
     const robux = Math.max(0, Math.round(robuxNet || 0));
-    return { value: value + robux, rap: rap + robux, robux, count: items.length, unknown, flags };
+    return { value: value + robux, rap: rap + robux, robux, count: items.length, unknown, unvalued, flags };
   }
 
   function verdict(give, get) {

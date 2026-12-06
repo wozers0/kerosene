@@ -197,10 +197,12 @@ function recordPlay(userId, p, game, now) {
     const { playtime = {} } = await ext.storage.local.get("playtime");
     const rec = playtime[userId] || { games: {}, days: {}, current: null };
     const cur = rec.current;
-    if (p.status === "ingame" && p.universeId) {
-      const uid = String(p.universeId);
+    if (p.status === "ingame") {
+      // Octane sometimes hides which game: count it by place, or as one
+      // "unlisted game", rather than not at all
+      const uid = p.universeId ? String(p.universeId) : p.placeId ? `place-${p.placeId}` : "unlisted";
       const g = rec.games[uid] ||= { name: "", placeId: 0, total: 0, sessions: 0, last: 0 };
-      g.name = game?.name || g.name || "a game";
+      g.name = game?.name || g.name || (p.universeId ? "a game" : "Unlisted game");
       g.placeId = game?.placeId || p.placeId || g.placeId;
       if (cur && cur.universeId === uid && now >= cur.last && now - cur.last <= PLAY_GAP) {
         g.total += now - cur.last;
