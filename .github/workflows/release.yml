@@ -4,6 +4,10 @@
 # uploads them to a GitHub release, and updates version.json / updates.json
 # so the in-extension update button and Firefox's auto-update find it.
 #
+# Mozilla usually signs within minutes, but sometimes takes hours. A run waits
+# 15 minutes; after that the half-hourly run below keeps asking Mozilla and
+# publishes the release as soon as it's signed (it never uploads again).
+#
 # One-time setup (repo Settings > Secrets and variables > Actions):
 #   AMO_JWT_ISSUER, AMO_JWT_SECRET  from https://addons.mozilla.org/developers/addon/api/key/
 # The repo must be public so browsers can download releases.
@@ -13,6 +17,8 @@ on:
   push:
     branches: [main]
     paths: [manifest.json]
+  schedule:
+    - cron: "17,47 * * * *" # picks up a version Mozilla signs after the run that sent it gave up
   workflow_dispatch:
 
 permissions:
@@ -57,17 +63,41 @@ jobs:
         if: steps.exists.outputs.skip != 'true'
         run: python3 build.py
 
-      - name: Sign the Firefox build with Mozilla (unlisted)
+      - name: Ask Mozilla where this version stands
+        id: amo
+        if: steps.exists.outputs.skip != 'true'
+        run: node scripts/amo_signed.mjs "${{ steps.v.outputs.version }}" signed.xpi
+
+      - name: Send it to Mozilla to sign (unlisted)
+        id: upload
+        if: steps.amo.outputs.state == 'missing' && github.event_name != 'schedule'
+        run: |
+          if npx --yes web-ext@8 sign --channel=unlisted --source-dir build/firefox --artifacts-dir signed --approval-timeout 900000; then
+            cp signed/*.xpi signed.xpi
+            echo "state=signed" >> "$GITHUB_OUTPUT"
+          else
+            # gave up waiting, or the upload failed: Mozilla knows which
+            node scripts/amo_signed.mjs "${{ steps.v.outputs.version }}" signed.xpi
+          fi
+
+      - name: Still waiting on Mozilla
+        id: signed
         if: steps.exists.outputs.skip != 'true'
         run: |
-          npx --yes web-ext@8 sign --channel=unlisted --source-dir build/firefox --artifacts-dir signed --approval-timeout 5400000
-          cp signed/*.xpi dist/kerosene-firefox.xpi
+          state="${{ steps.upload.outputs.state || steps.amo.outputs.state }}"
+          v="${{ steps.v.outputs.version }}"
+          case "$state" in
+            signed) echo "ready=true" >> "$GITHUB_OUTPUT" ;;
+            pending) echo "::notice::Mozilla hasn't signed $v yet. This workflow asks again every half hour and publishes it once they have." ;;
+            *) if [ "${{ github.event_name }}" = schedule ]; then echo "::notice::$v hasn't been sent to Mozilla."; else echo "::error::Mozilla didn't take $v; see the step above."; exit 1; fi ;;
+          esac
 
       - name: Publish the GitHub release
-        if: steps.exists.outputs.skip != 'true'
+        if: steps.signed.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp signed.xpi dist/kerosene-firefox.xpi
           v="${{ steps.v.outputs.version }}"
           notes="$(git log -1 --format=%s -- manifest.json)"
           gh release create "v$v" dist/kerosene-firefox.xpi dist/kerosene-chrome.zip \
@@ -75,7 +105,7 @@ jobs:
           python3 scripts/release_manifests.py "$v" "$notes"
 
       - name: Point the update button and Firefox at the new release
-        if: steps.exists.outputs.skip != 'true'
+        if: steps.signed.outputs.ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
