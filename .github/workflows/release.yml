@@ -60,7 +60,7 @@ jobs:
       - name: Sign the Firefox build with Mozilla (unlisted)
         if: steps.exists.outputs.skip != 'true'
         run: |
-          npx --yes web-ext@8 sign --channel=unlisted --source-dir build/firefox --artifacts-dir signed
+          npx --yes web-ext@8 sign --channel=unlisted --source-dir build/firefox --artifacts-dir signed --approval-timeout 5400000
           cp signed/*.xpi dist/kerosene-firefox.xpi
 
       - name: Publish the GitHub release
