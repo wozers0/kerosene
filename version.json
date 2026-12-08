@@ -1,11 +1,11 @@
 {
-  "version": "0.9.0",
-  "notes": "Release 0.9.0: 40 hats in the avatar editor and Sandbox, worth on profiles",
-  "released": "2026-12-04",
-  "firefox": "https://github.com/wozers0/kerosene/releases/download/v0.9.0/kerosene-firefox.xpi",
-  "chrome": "https://github.com/wozers0/kerosene/releases/download/v0.9.0/kerosene-chrome.zip",
-  "page": "https://github.com/wozers0/kerosene/releases/tag/v0.9.0",
+  "version": "0.9.2",
+  "notes": "Release workflow: publish once Mozilla signs, however long it takes",
+  "released": "2026-12-08",
+  "firefox": "https://github.com/wozers0/kerosene/releases/download/v0.9.2/kerosene-firefox.xpi",
+  "chrome": "https://github.com/wozers0/kerosene/releases/download/v0.9.2/kerosene-chrome.zip",
+  "page": "https://github.com/wozers0/kerosene/releases/tag/v0.9.2",
   "firefox_xpi": "https://raw.githubusercontent.com/wozers0/kerosene/main/dist/kerosene-firefox.xpi",
-  "firefox_sha256": "57323460c88c3eff2524ab91a1f976a2094732655dd99ed81b664871bc764920",
-  "firefox_size": 162482
+  "firefox_sha256": "37dedb99e1517d8c4e45ec080a0f45b449cdde95713e3a5b68d8f6af209797db",
+  "firefox_size": 163127
 }
